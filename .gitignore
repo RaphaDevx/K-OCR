@@ -1,0 +1,9 @@
+.env
+*.log
+__pycache__/
+*.pyc
+output/
+.uploaded.json
+*.uploaded.json
+node_modules/
+.notebooklm-mcp-cli/

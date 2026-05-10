@@ -1,0 +1,25 @@
+# LUMINA Python dependencies
+# Install with: pip install -r requirements.txt
+
+# PDF processing
+marker-pdf==1.10.2
+pypdf==6.10.2
+pypdfium2==4.30.0
+
+# Audio transcription
+openai-whisper==20250625
+
+# ML backend (marker-pdf and whisper both depend on torch)
+# For CUDA 12.1 (GTX 970 / Ampere+):
+#   pip install torch==2.5.1+cu121 torchvision==0.20.1+cu121 --index-url https://download.pytorch.org/whl/cu121
+# For CPU-only:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+torch==2.5.1
+torchvision==0.20.1
+
+# OCR engine (pulled in by marker-pdf, pinned for reproducibility)
+surya-ocr==0.17.1
+transformers==4.57.6
+
+# HTTP client (Mac Worker remote fallback)
+requests==2.33.1

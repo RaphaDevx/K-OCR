@@ -1,0 +1,16 @@
+{
+  "course_name": "Tourismus KuSo",
+  "drive_path": "Sara_Home/HSG/Bachelor/FS 26/Tourismus KuSo/01_Inbox",
+  "local_inbox": "/home/raphael/Sara_Home/HSG/Bachelor/FS 26/Tourismus KuSo/01_Inbox",
+  "ocr_output": "/home/raphael/K-OCR/output/tourismus",
+  "notebook_id": "598f6468-118b-405b-9046-6767f01c8101",
+  "notebook_name": "Tourismus KuSo",
+  "uploaded_log": "/home/raphael/K-OCR/output/tourismus/.uploaded.json",
+  "skip_extensions": [
+    ".m4a",
+    ".mp3",
+    ".mp4",
+    ".wav",
+    ".mov"
+  ]
+}

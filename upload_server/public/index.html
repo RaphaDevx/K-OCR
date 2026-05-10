@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LUMINA Upload</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --border: #2d3148;
+      --border-hover: #5b6af0;
+      --accent: #5b6af0;
+      --accent2: #a78bfa;
+      --text: #e2e4f0;
+      --muted: #6b7280;
+      --success: #34d399;
+      --error: #f87171;
+      --warn: #fbbf24;
+      --radius: 12px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem 4rem;
+    }
+
+    header { text-align: center; margin-bottom: 2.5rem; }
+    header h1 {
+      font-size: 2rem; font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; letter-spacing: -0.5px;
+    }
+    header p { color: var(--muted); margin-top: 0.4rem; font-size: 0.9rem; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 2rem;
+      width: 100%; max-width: 640px;
+    }
+
+    /* ── Progress Card ─────────────────────────────────────────────── */
+    .progress-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.25rem 1.5rem;
+      width: 100%; max-width: 640px; margin-bottom: 1.25rem;
+      display: none;
+    }
+    .progress-card.visible { display: block; }
+    .progress-card.state-processing { border-color: rgba(91,106,240,0.4); }
+    .progress-card.state-done       { border-color: rgba(52,211,153,0.4); }
+    .progress-card.state-error      { border-color: rgba(248,113,113,0.4); }
+
+    .progress-header {
+      display: flex; justify-content: space-between; align-items: baseline;
+      margin-bottom: 0.75rem;
+    }
+    .progress-title { font-size: 0.85rem; font-weight: 600; }
+    .progress-pct   { font-size: 1.1rem; font-weight: 700; color: var(--accent2); }
+
+    .progress-file {
+      font-size: 0.75rem; color: var(--muted);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      margin-bottom: 0.75rem;
+    }
+
+    .bar-track {
+      height: 8px; background: rgba(255,255,255,0.07);
+      border-radius: 99px; overflow: hidden; margin-bottom: 0.6rem;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 99px;
+      transition: width 0.6s ease;
+      width: 0%;
+    }
+    .bar-fill.done  { background: var(--success); }
+    .bar-fill.error { background: var(--error); }
+    .bar-fill.indeterminate {
+      width: 40% !important;
+      animation: slide 1.5s ease-in-out infinite;
+    }
+    @keyframes slide {
+      0%   { margin-left: 0%;   }
+      50%  { margin-left: 60%;  }
+      100% { margin-left: 0%;   }
+    }
+
+    .progress-meta {
+      display: flex; gap: 1.5rem; font-size: 0.75rem; color: var(--muted);
+    }
+    .progress-meta span strong { color: var(--text); }
+
+    /* ── Drop Zone ─────────────────────────────────────────────────── */
+    .drop-zone {
+      border: 2px dashed var(--border); border-radius: var(--radius);
+      padding: 3rem 2rem; text-align: center; cursor: pointer;
+      transition: border-color 0.2s, background 0.2s; position: relative;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--border-hover); background: rgba(91,106,240,0.06);
+    }
+    .drop-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer;
+      width: 100%; height: 100%;
+    }
+    .drop-icon { font-size: 2.5rem; margin-bottom: 0.75rem; display: block; }
+    .drop-zone h2 { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.4rem; }
+    .drop-zone p  { color: var(--muted); font-size: 0.82rem; line-height: 1.6; }
+
+    .badge-row { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; margin-top: 1rem; }
+    .badge {
+      background: rgba(91,106,240,0.15); color: var(--accent2);
+      border: 1px solid rgba(91,106,240,0.3); border-radius: 99px;
+      padding: 0.2rem 0.65rem; font-size: 0.72rem; font-weight: 500;
+    }
+
+    /* ── File List ─────────────────────────────────────────────────── */
+    .file-list { margin-top: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; }
+    .file-item {
+      display: flex; align-items: center; gap: 0.75rem;
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.6rem 0.9rem; font-size: 0.85rem;
+    }
+    .file-item .file-icon { font-size: 1.1rem; flex-shrink: 0; }
+    .file-item .file-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-item .file-size { color: var(--muted); font-size: 0.75rem; flex-shrink: 0; }
+    .file-item.status-ok  { border-color: rgba(52,211,153,0.3); }
+    .file-item.status-err { border-color: rgba(248,113,113,0.3); }
+    .file-item .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--border); }
+    .file-item.status-ok  .status-dot { background: var(--success); }
+    .file-item.status-err .status-dot { background: var(--error); }
+    .file-item.status-uploading .status-dot { background: var(--warn); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    /* ── Button & Status Bar ───────────────────────────────────────── */
+    .btn {
+      display: block; width: 100%; margin-top: 1.25rem; padding: 0.8rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff; font-size: 0.95rem; font-weight: 600;
+      border: none; border-radius: var(--radius); cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .btn:hover:not(:disabled) { opacity: 0.9; }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .status-bar { margin-top: 1rem; padding: 0.7rem 1rem; border-radius: 8px; font-size: 0.85rem; display: none; }
+    .status-bar.ok  { display:block; background: rgba(52,211,153,0.1); color: var(--success); border: 1px solid rgba(52,211,153,0.25); }
+    .status-bar.err { display:block; background: rgba(248,113,113,0.1); color: var(--error);   border: 1px solid rgba(248,113,113,0.25); }
+
+    /* ── Queue & Footer ────────────────────────────────────────────── */
+    .section-title {
+      font-size: 0.78rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--muted); margin: 2rem 0 0.75rem;
+      width: 100%; max-width: 640px;
+    }
+    .queue-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; width: 100%; max-width: 640px; }
+    .queue-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; }
+    .queue-card h3 { font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 0.5rem; }
+    .queue-file { font-size: 0.78rem; padding: 0.25rem 0; border-bottom: 1px solid var(--border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+    .queue-file:last-child { border-bottom: none; }
+    .queue-empty { font-size: 0.78rem; color: var(--muted); font-style: italic; }
+
+    footer { margin-top: 3rem; color: var(--muted); font-size: 0.75rem; text-align: center; }
+    footer a { color: var(--accent2); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ LUMINA Upload</h1>
+  <p>KI-Pipeline · PDFs, Bilder &amp; Audio automatisch verarbeiten</p>
+</header>
+
+<!-- ── Live-Fortschritt ───────────────────────────────────────────────────── -->
+<div class="progress-card" id="progressCard">
+  <div class="progress-header">
+    <span class="progress-title" id="progressTitle">Verarbeitung läuft…</span>
+    <span class="progress-pct" id="progressPct">0%</span>
+  </div>
+  <div class="progress-file" id="progressFile"></div>
+  <div class="bar-track"><div class="bar-fill" id="barFill"></div></div>
+  <div class="progress-meta">
+    <span>Seite <strong id="metaPage">0</strong> von <strong id="metaTotal">0</strong></span>
+    <span><strong id="metaPpm">–</strong> Seiten/min</span>
+    <span>ETA: <strong id="metaEta">–</strong></span>
+  </div>
+</div>
+
+<!-- ── Upload ─────────────────────────────────────────────────────────────── -->
+<div class="card">
+  <div class="drop-zone" id="dropZone">
+    <input type="file" id="fileInput" multiple
+      accept=".pdf,.png,.jpg,.jpeg,.tiff,.bmp,.webp,.mp3,.mp4,.wav,.m4a,.ogg,.flac,.webm,.mkv" />
+    <span class="drop-icon">📂</span>
+    <h2>Dateien hierher ziehen</h2>
+    <p>oder klicken zum Auswählen</p>
+    <div class="badge-row">
+      <span class="badge">PDF</span>
+      <span class="badge">PNG / JPG</span>
+      <span class="badge">TIFF</span>
+      <span class="badge">MP3 / WAV</span>
+      <span class="badge">M4A / OGG</span>
+      <span class="badge">WEBM / MKV</span>
+    </div>
+  </div>
+  <div class="file-list" id="fileList"></div>
+  <button class="btn" id="uploadBtn" disabled>Hochladen</button>
+  <div class="status-bar" id="statusBar"></div>
+</div>
+
+<p class="section-title">Warteschlange</p>
+<div class="queue-grid">
+  <div class="queue-card">
+    <h3>📄 OCR-Eingang</h3>
+    <div id="queueOcr"><span class="queue-empty">leer</span></div>
+  </div>
+  <div class="queue-card">
+    <h3>🎙 Audio-Eingang</h3>
+    <div id="queueAudio"><span class="queue-empty">leer</span></div>
+  </div>
+</div>
+
+<footer>
+  LUMINA v2.0 &nbsp;·&nbsp;
+  <a href="http://192.168.1.31:5678" target="_blank">n8n Workflows</a> &nbsp;·&nbsp;
+  <a href="/api/status" target="_blank">Status-API</a> &nbsp;·&nbsp;
+  <a href="/health" target="_blank">Health</a>
+</footer>
+
+<script>
+  // ── Upload-Logik ───────────────────────────────────────────────────────────
+  const dropZone  = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+  const fileList  = document.getElementById('fileList');
+  const uploadBtn = document.getElementById('uploadBtn');
+  const statusBar = document.getElementById('statusBar');
+  let selectedFiles = [];
+
+  const formatSize = b => b < 1024 ? b+' B' : b < 1048576 ? (b/1024).toFixed(1)+' KB' : (b/1048576).toFixed(1)+' MB';
+  const fileIcon = n => { const e = n.split('.').pop().toLowerCase(); return ['mp3','wav','m4a','ogg','flac','webm','mkv','mp4'].includes(e)?'🎙':['png','jpg','jpeg','tiff','bmp','webp'].includes(e)?'🖼':e==='pdf'?'📄':'📎'; };
+
+  function renderFiles(files, states={}) {
+    fileList.innerHTML = '';
+    files.forEach(f => {
+      const s = states[f.name] || 'pending';
+      const d = document.createElement('div');
+      d.className = `file-item status-${s}`;
+      d.innerHTML = `<span class="file-icon">${fileIcon(f.name)}</span><span class="file-name">${f.name}</span><span class="file-size">${formatSize(f.size)}</span><span class="status-dot"></span>`;
+      fileList.appendChild(d);
+    });
+  }
+
+  function setStatus(type, msg) { statusBar.className = 'status-bar ' + type; statusBar.textContent = msg; }
+
+  function addFiles(newFiles) {
+    const names = new Set(selectedFiles.map(f => f.name));
+    Array.from(newFiles).forEach(f => { if (!names.has(f.name)) selectedFiles.push(f); });
+    renderFiles(selectedFiles);
+    uploadBtn.disabled = !selectedFiles.length;
+    statusBar.className = 'status-bar';
+  }
+
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('dragover'); addFiles(e.dataTransfer.files); });
+  fileInput.addEventListener('change', () => { addFiles(fileInput.files); fileInput.value = ''; });
+
+  uploadBtn.addEventListener('click', async () => {
+    if (!selectedFiles.length) return;
+    uploadBtn.disabled = true;
+    const states = {};
+    selectedFiles.forEach(f => states[f.name] = 'uploading');
+    renderFiles(selectedFiles, states);
+    const fd = new FormData();
+    selectedFiles.forEach(f => fd.append('files', f));
+    try {
+      const res  = await fetch('/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (res.ok) {
+        selectedFiles.forEach(f => states[f.name] = 'ok');
+        renderFiles(selectedFiles, states);
+        setStatus('ok', `✓ ${data.received} Datei(en) erfolgreich hochgeladen.`);
+        selectedFiles = [];
+        setTimeout(() => { fileList.innerHTML = ''; uploadBtn.disabled = true; refreshQueue(); }, 2500);
+      } else {
+        selectedFiles.forEach(f => states[f.name] = 'err');
+        renderFiles(selectedFiles, states);
+        setStatus('err', '✗ Fehler: ' + (data.error || 'Unbekannter Fehler'));
+        uploadBtn.disabled = false;
+      }
+    } catch(e) {
+      selectedFiles.forEach(f => states[f.name] = 'err');
+      renderFiles(selectedFiles, states);
+      setStatus('err', '✗ Netzwerkfehler: ' + e.message);
+      uploadBtn.disabled = false;
+    }
+  });
+
+  // ── Progress Bar ───────────────────────────────────────────────────────────
+  const progressCard  = document.getElementById('progressCard');
+  const progressTitle = document.getElementById('progressTitle');
+  const progressPct   = document.getElementById('progressPct');
+  const progressFile  = document.getElementById('progressFile');
+  const barFill       = document.getElementById('barFill');
+  const metaPage      = document.getElementById('metaPage');
+  const metaTotal     = document.getElementById('metaTotal');
+  const metaPpm       = document.getElementById('metaPpm');
+  const metaEta       = document.getElementById('metaEta');
+
+  function fmtEta(mins) {
+    if (!mins || mins <= 0) return '–';
+    if (mins < 60) return `${mins} min`;
+    return `${(mins/60).toFixed(1)} h`;
+  }
+
+  async function refreshStatus() {
+    try {
+      const s = await fetch('/api/status').then(r => r.json());
+      const state = s.state || 'idle';
+
+      if (state === 'idle') {
+        progressCard.className = 'progress-card';
+        return;
+      }
+
+      progressCard.className = `progress-card visible state-${state}`;
+
+      if (state === 'processing') {
+        const pct = s.percent || 0;
+        progressTitle.textContent = `Verarbeitung läuft… (Chunk ${s.current_page} / ${s.total_pages} Seiten)`;
+        progressPct.textContent   = `${pct.toFixed(1)}%`;
+        progressFile.textContent  = s.file || '';
+        barFill.className = 'bar-fill';
+        barFill.style.width = `${pct}%`;
+        metaPage.textContent  = s.current_page;
+        metaTotal.textContent = s.total_pages;
+        metaPpm.textContent   = s.pages_per_min > 0 ? s.pages_per_min : '–';
+        metaEta.textContent   = fmtEta(s.eta_min);
+
+      } else if (state === 'done') {
+        progressTitle.textContent = '✓ Abgeschlossen';
+        progressPct.textContent   = '100%';
+        progressFile.textContent  = s.file || '';
+        barFill.className = 'bar-fill done';
+        barFill.style.width = '100%';
+        metaPage.textContent  = s.total_pages;
+        metaTotal.textContent = s.total_pages;
+        metaPpm.textContent   = s.pages_per_min > 0 ? s.pages_per_min : '–';
+        metaEta.textContent   = '0 min';
+
+      } else if (state === 'error') {
+        progressTitle.textContent = '✗ Fehler aufgetreten';
+        progressPct.textContent   = '';
+        progressFile.textContent  = (s.file || '') + (s.error ? ` — ${s.error}` : '');
+        barFill.className = 'bar-fill error';
+        barFill.style.width = `${s.percent || 0}%`;
+        metaPage.textContent  = s.current_page;
+        metaTotal.textContent = s.total_pages;
+        metaPpm.textContent   = '–';
+        metaEta.textContent   = '–';
+      }
+    } catch {}
+  }
+
+  // ── Queue ──────────────────────────────────────────────────────────────────
+  async function refreshQueue() {
+    try {
+      const data = await fetch('/files').then(r => r.json());
+      const renderQ = (el, files) => {
+        el.innerHTML = (files||[]).length
+          ? files.map(f => `<div class="queue-file" title="${f}">${f}</div>`).join('')
+          : '<span class="queue-empty">leer</span>';
+      };
+      renderQ(document.getElementById('queueOcr'),   data.ocr_input);
+      renderQ(document.getElementById('queueAudio'), data.audio_input);
+    } catch {}
+  }
+
+  // Initiales Laden + Polling
+  refreshStatus();
+  refreshQueue();
+  setInterval(refreshStatus, 5000);
+  setInterval(refreshQueue,  8000);
+</script>
+</body>
+</html>

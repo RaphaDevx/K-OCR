@@ -1,0 +1,9 @@
+{
+  "chrome_profile": "/home/raphael/.local/share/notebooklm-mcp/chrome_profile",
+  "state_file": "/home/raphael/.local/share/notebooklm-mcp/browser_state/state.json",
+  "google_email": "raphael.m.kaufmann@gmail.com",
+  "gist_github_user": "RaphaDevx",
+  "rclone_remote": "gdrive-sara",
+  "venv_bin": "/home/raphael/ki_pipeline_env_312/bin",
+  "marker_single": "/home/raphael/ki_pipeline_env_312/bin/marker_single"
+}
