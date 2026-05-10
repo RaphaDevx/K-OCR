@@ -22,8 +22,17 @@ from pathlib import Path
 
 signal.signal(signal.SIGTERM, lambda s, f: sys.exit(0))
 
+# ── .env laden ────────────────────────────────────────────────────────────────
+_env_file = Path(__file__).parent / ".env"
+if _env_file.exists():
+    for _l in _env_file.read_text().splitlines():
+        _l = _l.strip()
+        if _l and not _l.startswith("#") and "=" in _l:
+            k, v = _l.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip())
+
 # ── Pfade ──────────────────────────────────────────────────────────────────────
-MODULE_ROOT    = Path(__file__).resolve().parent   # modules/Lumina_Transcript/
+MODULE_ROOT    = Path(__file__).resolve().parent   # K-OCR/
 INPUT_DIR      = MODULE_ROOT / "Originals"
 PROCESSING_DIR = MODULE_ROOT / "processing"
 CHUNKS_DIR     = PROCESSING_DIR / "chunks"
@@ -49,11 +58,8 @@ MARKER_ENV = {
 }
 
 # ── Mac Worker (Apple Silicon MPS) ────────────────────────────────────────────
-MAC_WORKER_URL   = "http://Raphys-Munkel-Mac-3.local:8080/convert"
-MAC_WORKER_TOKEN = os.environ.get(
-    "LUMINA_MAC_TOKEN",
-    "6940eb99f26c5330c550ffbc84cba7036e1492f65ed3d40d7210e52394879c7b",
-)
+MAC_WORKER_URL   = os.environ.get("K_WORKER_URL", "http://Raphys-Munkel-Mac-3.local:8080/convert")
+MAC_WORKER_TOKEN = os.environ.get("K_WORKER_TOKEN", "")
 MAC_TIMEOUT      = 300   # Sekunden — ~10 s/Seite × 10 Seiten + Puffer
 
 
@@ -180,7 +186,7 @@ def run_marker_remote(pdf_path: Path, out_dir: Path) -> Path | None:
             resp = _req.post(
                 MAC_WORKER_URL,
                 files={"file": (pdf_path.name, fh, "application/pdf")},
-                headers={"X-LUMINA-TOKEN": MAC_WORKER_TOKEN},
+                headers={"X-K-WORKER-TOKEN": MAC_WORKER_TOKEN},
                 timeout=MAC_TIMEOUT,
             )
         resp.raise_for_status()
